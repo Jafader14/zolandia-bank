@@ -1,16 +1,8 @@
 from fastapi import FastAPI, Request
-from pydantic import BaseModel
 
 app = FastAPI()
 
-
-# Define the expected JSON structure from the HTTP Transmitter
-class TransmitterPayload(BaseModel):
-    value: str
-
-
-# Store the last received byte in memory so we can inspect it
-last_received_byte = "00000000"
+last_raw_post = "Nothing received yet"
 
 
 @app.get("/test")
@@ -19,15 +11,14 @@ def get_test_byte():
 
 
 @app.post("/post-test")
-async def receive_post_byte(payload: TransmitterPayload, request: Request):
-    global last_received_byte
-    last_received_byte = payload.value
-    print(f"Received POST from Roblox: {payload.value}")
-    print(f"Headers: {dict(request.headers)}")
-    # Return the inverted bits or echo back so [8-bit Received POST] updates!
-    return {"value": payload.value}
+async def receive_post_byte(request: Request):
+    global last_raw_post
+    raw_bytes = await request.body()
+    last_raw_post = raw_bytes.decode("utf-8", errors="replace")
+    print(f"RAW POST FROM ROBLOX: {last_raw_post}")
+    return {"value": "01010101"}
 
 
 @app.get("/last-post")
 def check_last_post():
-    return {"last_received_from_roblox": last_received_byte}
+    return {"raw_body_from_roblox": last_raw_post}
