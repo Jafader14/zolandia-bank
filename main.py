@@ -2,23 +2,25 @@ from fastapi import FastAPI, Request
 
 app = FastAPI()
 
-last_raw_post = "Nothing received yet"
+last_headers = {}
 
 
-@app.get("/test")
-def get_test_byte():
-    return {"value": "00001011"}
+@app.get("/header-test")
+def test_headers(request: Request):
+    global last_headers
+    last_headers = dict(request.headers)
+
+    # HTTP headers are always lowercased by FastAPI/Uvicorn
+    byte_select = request.headers.get("byte")
+
+    if byte_select == "0":
+        return {"value": "11110000"}  # Test High Byte (240)
+    elif byte_select == "1":
+        return {"value": "00001111"}  # Test Low Byte (15)
+    else:
+        return {"value": "10101010"}  # Fallback if header wasn't recognized
 
 
-@app.post("/post-test")
-async def receive_post_byte(request: Request):
-    global last_raw_post
-    raw_bytes = await request.body()
-    last_raw_post = raw_bytes.decode("utf-8", errors="replace")
-    print(f"RAW POST FROM ROBLOX: {last_raw_post}")
-    return {"value": "01010101"}
-
-
-@app.get("/last-post")
-def check_last_post():
-    return {"raw_body_from_roblox": last_raw_post}
+@app.get("/debug-headers")
+def debug_headers():
+    return {"received_headers": last_headers}
