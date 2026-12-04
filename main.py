@@ -6,7 +6,7 @@ app = FastAPI()
 
 TROY_OZ_TO_GRAMS = 31.1034768
 COIN_SILVER_PURITY = 0.90  # 90% pure coin silver
-ZX_SILVER_GRAMS = 2.35  # 1 Zx = 2.35g of coin silver
+ZX_SILVER_GRAMS = 2.4  # 1 Zx = 2.4g of coin silver
 
 CACHE_TTL = 600
 price_cache = {"last_updated": 0, "silver_oz_usd": 0.0, "zx_usd": 0.0}
