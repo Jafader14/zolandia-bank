@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Open an account — Zolandia National Bank</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <link rel="stylesheet" href="/static/rates.css"><script src="/static/register.js" defer></script>
+</head>
+<body class="min-h-screen bg-slate-950 text-slate-100">
+  <header class="border-b border-white/10"><div class="mx-auto flex max-w-5xl items-center justify-between px-5 py-5">
+    <a class="flex items-center gap-3" href="/rates"><span class="grid h-10 w-10 place-items-center rounded-xl bg-amber-300 font-black text-slate-950">Z</span><span class="text-sm font-bold tracking-wide">ZOLANDIA NATIONAL BANK</span></a>
+    <a class="text-sm text-slate-300 hover:text-white" href="/login">Sign in</a>
+  </div></header>
+  <main class="mx-auto max-w-xl px-5 py-12 md:py-16">
+    <p class="text-xs font-semibold uppercase tracking-[.22em] text-amber-300">Personal banking</p>
+    <h1 class="mt-3 text-4xl font-semibold">Open your account</h1>
+    <p class="mt-3 leading-6 text-slate-400">Verify your Roblox account securely, then choose your Zolandia Bank username and password.</p>
+    <div class="mt-8 rounded-3xl border border-white/10 bg-slate-900 p-6 md:p-8">
+      <section id="verification-step">
+        <h2 class="text-xl font-semibold">1. Verify Roblox ownership</h2>
+        <p class="mt-2 text-sm leading-6 text-slate-400">You’ll sign in with Roblox. Zolandia Bank receives your Roblox user ID and username from Roblox after you approve.</p>
+        <a id="verify-button" class="mt-5 inline-flex rounded-xl bg-amber-300 px-5 py-3 font-semibold text-slate-950 hover:bg-amber-200" href="/api/auth/roblox/start">Continue with Roblox</a>
+        <p id="verification-message" class="mt-3 text-sm text-slate-400" role="status" aria-live="polite"></p>
+        <div id="verified-profile" class="mt-5 hidden rounded-2xl border border-emerald-300/20 bg-emerald-300/5 p-4">
+          <p class="text-sm font-semibold text-emerald-200">Roblox account verified</p>
+          <p id="verified-name" class="mt-2 text-sm"></p>
+          <p id="verified-id" class="mt-1 text-xs text-slate-400"></p>
+        </div>
+      </section>
+      <form id="register-form" class="mt-8 hidden border-t border-white/10 pt-7">
+        <h2 class="text-xl font-semibold">2. Create your bank sign-in</h2>
+        <label class="mt-5 block text-sm text-slate-300" for="username">Website username</label>
+        <input id="username" name="username" required minlength="3" maxlength="32" pattern="[A-Za-z0-9_]+" autocomplete="username" class="mt-2 w-full rounded-xl border border-white/10 bg-slate-950 px-4 py-3 outline-none focus:border-amber-300/60">
+        <label class="mt-5 block text-sm text-slate-300" for="password">Password</label>
+        <input id="password" name="password" type="password" required minlength="12" maxlength="128" autocomplete="new-password" class="mt-2 w-full rounded-xl border border-white/10 bg-slate-950 px-4 py-3 outline-none focus:border-amber-300/60">
+        <label class="mt-4 flex items-start gap-3 text-sm leading-5 text-slate-300"><input id="confirm" type="checkbox" required class="mt-1 accent-amber-300"><span>I confirm this is my Roblox account and the displayed Roblox username is correct.</span></label>
+        <button class="mt-6 w-full rounded-xl bg-amber-300 px-5 py-3 font-semibold text-slate-950 hover:bg-amber-200">Create account</button>
+        <p class="mt-3 text-xs leading-5 text-slate-500">New accounts receive 25.000 ZNX from the bank vault when funds are available.</p>
+      </form>
+      <p id="form-message" class="mt-5 text-sm text-rose-300" role="alert" aria-live="polite"></p>
+    </div>
+  </main>
+</body>
+</html>

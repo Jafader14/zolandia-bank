@@ -1,93 +1,48 @@
-import math
-import time
-from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+"""FastAPI entry point for the Zolandia National Bank website."""
 
-import yfinance as yf
-from fastapi import FastAPI, Request
+import logging
+import os
+import secrets
 
-app = FastAPI()
+from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
+from starlette.middleware.sessions import SessionMiddleware
 
-TROY_OZ_TO_GRAMS = 31.1034768
-COIN_SILVER_PURITY = 0.90
-ZX_SILVER_GRAMS = 2.4
+from zolandia_bank.api.accounts import router as accounts_router
+from zolandia_bank.api.auth import router as auth_router
+from zolandia_bank.api.pages import router as pages_router
+from zolandia_bank.api.rates import router as rates_router
+from zolandia_bank.config import STATIC_DIR
 
-CACHE_TTL_SECONDS = 600
+logger = logging.getLogger(__name__)
+session_secret = os.getenv("SESSION_SECRET")
+if not session_secret:
+    logger.warning("SESSION_SECRET is not set; sessions will be invalidated when the app restarts.")
+    session_secret = secrets.token_urlsafe(48)
 
-# Cache avoids making a network request for every exchange-rate request.
-price_cache = {"last_updated": 0.0, "silver_oz_usd": 0.0, "zx_usd": 0.0}
-
-
-def refresh_silver_price() -> None:
-    """Refresh the cached silver and Zx prices when the cache has expired."""
-    now = time.time()
-
-    if (
-        now - price_cache["last_updated"] < CACHE_TTL_SECONDS
-        and price_cache["zx_usd"] > 0
-    ):
-        return
-
-    try:
-        silver_oz = float(yf.Ticker("SI=F").fast_info["last_price"])
-        if not math.isfinite(silver_oz) or silver_oz <= 0:
-            raise ValueError("Invalid silver price returned by market data provider")
-
-        pure_silver_per_gram = silver_oz / TROY_OZ_TO_GRAMS
-        zx_value_usd = ZX_SILVER_GRAMS * COIN_SILVER_PURITY * pure_silver_per_gram
-
-        price_cache["silver_oz_usd"] = round(silver_oz, 4)
-        price_cache["zx_usd"] = round(zx_value_usd, 4)
-        price_cache["last_updated"] = now
-
-        print(f"Zolandia Exchange Rate: 1 Zx = ${zx_value_usd:.4f}")
-
-    except Exception as error:
-        # Preserve the last known good value so clients are not given zeroes.
-        print(f"Silver price update failed: {error}")
+app = FastAPI(title="Zolandia National Bank", docs_url=None, redoc_url=None, openapi_url=None)
+app.add_middleware(
+    SessionMiddleware,
+    secret_key=session_secret,
+    session_cookie="znb_session",
+    max_age=12 * 60 * 60,
+    same_site="lax",
+    https_only=os.getenv("RENDER", "").lower() == "true" or os.getenv("COOKIE_SECURE", "").lower() == "true",
+)
+app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+app.include_router(rates_router)
+app.include_router(pages_router)
+app.include_router(auth_router)
+app.include_router(accounts_router)
 
 
-def decimal_to_bcd_bytes(value: float) -> tuple[str, str]:
-    """
-    Encode a USD value as two packed-BCD bytes representing millidollars.
-
-    For example, 2.997 becomes 2997, then "0010 1001" and "1001 0111".
-    """
-    try:
-        if not math.isfinite(value):
-            raise ValueError("BCD value must be finite")
-
-        # HALF_UP avoids Python's binary floating-point and bankers-rounding surprises.
-        millidollars = (
-            Decimal(str(value)).scaleb(3).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
-        )
-        integer = int(max(Decimal("0"), min(Decimal("9999"), millidollars)))
-    except (InvalidOperation, OverflowError, ValueError):
-        integer = 0
-
-    # Four decimal digits become four 4-bit BCD nibbles.
-    digits = f"{integer:04d}"
-    bcd = "".join(f"{int(digit):04b}" for digit in digits)
-
-    return bcd[:8], bcd[8:]
-
-
-@app.get("/zx-rate")
-def get_zx_rate(request: Request):
-    """Return either BCD byte 1 (first two digits) or byte 2 (last two)."""
-    refresh_silver_price()
-
-    high_byte, low_byte = decimal_to_bcd_bytes(price_cache["zx_usd"])
-    byte_select = request.headers.get("byte")
-
-    if byte_select == "1":
-        return {"value": high_byte}
-    if byte_select == "2":
-        return {"value": low_byte}
-    return {"value": "00000000"}
-
-
-@app.get("/rates")
-def view_rates():
-    """Return the raw silver price and calculated Zx value."""
-    refresh_silver_price()
-    return price_cache
+@app.middleware("http")
+async def protect_response_headers(request, call_next):
+    response = await call_next(request)
+    # Keep the established Roblox transmitter endpoint's headers unchanged.
+    if request.url.path != "/zx-rate":
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Referrer-Policy"] = "same-origin"
+        response.headers["X-Frame-Options"] = "DENY"
+    return response
